@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#fffaf5">
+<meta name="theme-color" content="#fff8f1">
 <title>BHOJORA | Fresh Food & Delivery</title>
 <meta name="description" content="Order delicious food from BHOJORA, Belakoba, Jalpaiguri.">
 
@@ -28,7 +28,7 @@ button,input,select,textarea {font:inherit}
 button {cursor:pointer}
 header {
   position:sticky;top:0;z-index:10;
-  background:#fff;
+  background:white;
   box-shadow:0 2px 12px #0001;
 }
 .nav {
@@ -135,13 +135,14 @@ header {
   width:100%;padding:15px;background:var(--orange);
   color:white;border:0;border-radius:8px;font-weight:bold;
 }
+.submit:disabled {opacity:.6;cursor:not-allowed}
 .status {text-align:center;color:var(--gray);padding:15px}
 .address-box {
-  background:#fff8f1;padding:22px;border-radius:12px;
+  background:var(--cream);padding:22px;border-radius:12px;
   line-height:1.8;margin-top:15px;
 }
 footer {
-  background:#24201e;color:white;text-align:center;padding:35px 20px;
+  background:var(--dark);color:white;text-align:center;padding:35px 20px;
 }
 footer p {color:#ccc;font-size:13px;margin-top:10px}
 .hidden {display:none!important}
@@ -169,7 +170,7 @@ footer p {color:#ccc;font-size:13px;margin-top:10px}
         <small>GOOD FOOD. GOOD MOOD.</small>
       </div>
     </div>
-    <button class="cart-button" onclick="goCart()">
+    <button class="cart-button" id="cartButton">
       🛒 Cart (<span id="count">0</span>)
     </button>
   </div>
@@ -193,12 +194,10 @@ footer p {color:#ccc;font-size:13px;margin-top:10px}
   <h2 class="heading">Our Menu</h2>
   <p class="sub">Discover your favourite dishes.</p>
 
-  <input class="search" id="search"
-    placeholder="🔍 Search food..."
-    oninput="renderMenu()">
+  <input class="search" id="search" placeholder="🔍 Search food...">
 
   <div class="categories" id="categories">
-    <button class="cat active" onclick="setCategory('All',this)">All</button>
+    <button class="cat active" data-category="All">All</button>
   </div>
 
   <div class="grid" id="menuGrid">
@@ -222,6 +221,7 @@ footer p {color:#ccc;font-size:13px;margin-top:10px}
       <h3>Customer Details</h3>
 
       <form id="checkout">
+
         <div class="field">
           <label>Full Name</label>
           <input id="customerName" required placeholder="Your name">
@@ -236,7 +236,7 @@ footer p {color:#ccc;font-size:13px;margin-top:10px}
 
         <div class="field">
           <label>Order Type</label>
-          <select id="orderType">
+          <select id="orderType" required>
             <option value="Home Delivery">Home Delivery</option>
             <option value="Shop Pickup">Shop Pickup</option>
           </select>
@@ -250,7 +250,7 @@ footer p {color:#ccc;font-size:13px;margin-top:10px}
 
         <div class="field">
           <label>Payment Method</label>
-          <select id="payment">
+          <select id="payment" required>
             <option value="Cash on Delivery">Cash on Delivery</option>
             <option value="UPI">UPI</option>
           </select>
@@ -258,6 +258,7 @@ footer p {color:#ccc;font-size:13px;margin-top:10px}
 
         <button class="submit" type="submit">PLACE ORDER</button>
       </form>
+
       <p class="status" id="message"></p>
     </div>
   </div>
@@ -271,10 +272,9 @@ footer p {color:#ccc;font-size:13px;margin-top:10px}
     <strong>BHOJORA</strong><br>
     Belakoba, Prasanna Nagar<br>
     Jalpaiguri, West Bengal - 735133<br>
-    India
-    <br>
+    India<br>
     <a href="https://www.google.com/maps/search/?api=1&query=Belakoba+Prasanna+Nagar+Jalpaiguri+735133"
-       target="_blank" class="btn">VIEW LOCATION</a>
+       target="_blank" rel="noopener" class="btn">VIEW LOCATION</a>
   </div>
 </section>
 
@@ -286,167 +286,253 @@ footer p {color:#ccc;font-size:13px;margin-top:10px}
 </footer>
 
 <script>
+// ========================================
+// BHOJORA - SUPABASE CONFIGURATION
+// ========================================
 
-// ==================================
-// SUPABASE SETTINGS
-// ==================================
+// Replace these two values with your real Supabase credentials.
 
 const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
-const SUPABASE_KEY = "YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
 
 let db = null;
 
 if (
+  window.supabase &&
   SUPABASE_URL.startsWith("https://") &&
-  SUPABASE_KEY !== "YOUR_SUPABASE_ANON_KEY"
+  SUPABASE_URL !== "YOUR_SUPABASE_PROJECT_URL" &&
+  SUPABASE_KEY !== "YOUR_SUPABASE_PUBLISHABLE_KEY" &&
+  SUPABASE_KEY.length > 20
 ) {
-  db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 }
 
 let menu = [];
 let cart = [];
 let activeCategory = "All";
 
+const $ = id => document.getElementById(id);
+
 function safe(value) {
-  return String(value ?? "").replace(/[&<>"']/g,c => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",
-    '"':"&quot;","'":"&#39;"
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
   })[c]);
 }
 
+function getName(item) {
+  return item.name || item.item_name || item.title || "Food";
+}
+
+function getPrice(item) {
+  return Number(item.price ?? item.selling_price ?? 0);
+}
+
+// ========================================
+// LOAD MENU
+// ========================================
+
 async function loadMenu() {
   if (!db) {
-    document.getElementById("menuGrid").innerHTML =
-      '<p class="status">Supabase connection is pending. Please configure your database.</p>';
+    $("menuGrid").innerHTML =
+      '<p class="status">Database not connected. Please configure Supabase settings.</p>';
     return;
   }
 
-  const {data,error} = await db.from("menu_items").select("*");
+  $("menuGrid").innerHTML =
+    '<p class="status">Loading menu...</p>';
 
-  if (error) {
-    console.error(error);
-    document.getElementById("menuGrid").innerHTML =
-      '<p class="status">Menu loading failed. Check database settings.</p>';
-    return;
+  try {
+    const {data,error} = await db
+      .from("menu_items")
+      .select("*");
+
+    if (error) throw error;
+
+    menu = (data || []).filter(item =>
+      item.is_available !== false &&
+      item.available !== false
+    );
+
+    buildCategories();
+    renderMenu();
+
+  } catch(error) {
+    console.error("Menu error:",error);
+    $("menuGrid").innerHTML =
+      '<p class="status">Menu loading failed. Check database table and permissions.</p>';
   }
-
-  menu = (data || []).filter(x =>
-    x.is_available !== false && x.available !== false
-  );
-
-  buildCategories();
-  renderMenu();
 }
+
+// ========================================
+// CATEGORIES
+// ========================================
 
 function buildCategories() {
-  const categories = [...new Set(menu.map(x=>x.category || "Other"))];
+  const categories = [
+    ...new Set(menu.map(x => x.category || "Other"))
+  ];
 
-  document.getElementById("categories").innerHTML =
-    '<button class="cat active" onclick="setCategory(\'All\',this)">All</button>' +
-    categories.map(c =>
-      `<button class="cat" onclick="setCategory('${safe(c)}',this)">${safe(c)}</button>`
+  $("categories").innerHTML =
+    '<button class="cat active" data-category="All">All</button>' +
+    categories.map(category =>
+      `<button class="cat" data-category="${safe(category)}">${safe(category)}</button>`
     ).join("");
+
+  activeCategory = "All";
 }
 
-function setCategory(category,button) {
-  activeCategory = category;
-  document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));
-  button.classList.add("active");
+$("categories").addEventListener("click",function(e) {
+  const button = e.target.closest("[data-category]");
+  if (!button) return;
+
+  activeCategory = button.dataset.category;
+
+  document.querySelectorAll(".cat").forEach(x =>
+    x.classList.toggle("active",x === button)
+  );
+
   renderMenu();
-}
+});
+
+// ========================================
+// DISPLAY MENU
+// ========================================
 
 function renderMenu() {
-  const search = document.getElementById("search").value.toLowerCase();
+  const search = $("search").value.toLowerCase().trim();
 
-  const items = menu.filter(x => {
-    const name = x.name || x.item_name || x.title || "";
-    return (activeCategory === "All" || x.category === activeCategory) &&
-      name.toLowerCase().includes(search);
+  const items = menu.filter(item => {
+    const name = getName(item).toLowerCase();
+
+    return (
+      (activeCategory === "All" ||
+       (item.category || "Other") === activeCategory) &&
+      name.includes(search)
+    );
   });
 
-  document.getElementById("menuGrid").innerHTML = items.length ?
-    items.map(x => {
-      const name = x.name || x.item_name || x.title || "Food";
-      const price = Number(x.price ?? x.selling_price ?? 0);
-      const img = x.image_url || x.image || "";
+  $("menuGrid").innerHTML = items.length ?
+    items.map(item => `
+      <div class="food-card">
+        <img class="food-image"
+          src="${safe(item.image_url || item.image || "")}"
+          alt="${safe(getName(item))}"
+          onerror="this.style.display='none'">
 
-      return `
-        <div class="food-card">
-          <img class="food-image" src="${safe(img)}"
-               alt="${safe(name)}"
-               onerror="this.style.display='none'">
-          <div class="food-info">
-            <h3>${safe(name)}</h3>
-            <p>${safe(x.description || "")}</p>
-            <div class="food-bottom">
-              <span class="price">₹${price}</span>
-              <button class="add" onclick="addCart('${safe(x.id)}')">ADD +</button>
-            </div>
+        <div class="food-info">
+          <h3>${safe(getName(item))}</h3>
+          <p>${safe(item.description || "")}</p>
+
+          <div class="food-bottom">
+            <span class="price">₹${getPrice(item)}</span>
+            <button class="add"
+              data-add="${safe(item.id)}">ADD +</button>
           </div>
-        </div>`;
-    }).join("") : '<p class="status">No food items found.</p>';
+        </div>
+      </div>
+    `).join("") :
+    '<p class="status">No food items found.</p>';
 }
 
+$("search").addEventListener("input",renderMenu);
+
+$("menuGrid").addEventListener("click",function(e) {
+  const button = e.target.closest("[data-add]");
+  if (button) addCart(button.dataset.add);
+});
+
+// ========================================
+// SHOPPING CART
+// ========================================
+
 function addCart(id) {
-  const item = menu.find(x=>String(x.id)===id);
+  const item = menu.find(x => String(x.id) === String(id));
   if (!item) return;
 
-  const existing = cart.find(x=>String(x.id)===id);
-  if (existing) existing.qty++;
-  else cart.push({...item,qty:1});
+  const existing = cart.find(x => String(x.id) === String(id));
+
+  if (existing) {
+    existing.qty++;
+  } else {
+    cart.push({...item,qty:1});
+  }
 
   updateCart();
 }
 
 function changeQty(id,amount) {
-  const item = cart.find(x=>String(x.id)===id);
+  const item = cart.find(x => String(x.id) === String(id));
   if (!item) return;
 
   item.qty += amount;
+
   if (item.qty <= 0) {
-    cart = cart.filter(x=>String(x.id)!==id);
+    cart = cart.filter(x => String(x.id) !== String(id));
   }
+
   updateCart();
 }
 
-function getPrice(x) {
-  return Number(x.price ?? x.selling_price ?? 0);
-}
-
 function updateCart() {
-  const count = cart.reduce((s,x)=>s+x.qty,0);
-  const total = cart.reduce((s,x)=>s+getPrice(x)*x.qty,0);
+  const count = cart.reduce((sum,x) => sum+x.qty,0);
 
-  document.getElementById("count").innerText = count;
-  document.getElementById("total").innerText = "₹"+total;
+  const total = cart.reduce(
+    (sum,x) => sum+getPrice(x)*x.qty,0
+  );
 
-  document.getElementById("cartItems").innerHTML = cart.length ?
-    cart.map(x=>`
+  $("count").innerText = count;
+  $("total").innerText = "₹"+total;
+
+  $("cartItems").innerHTML = cart.length ?
+    cart.map(item => `
       <div class="cart-row">
         <div>
-          <strong>${safe(x.name || x.item_name || x.title)}</strong>
-          <br><small>₹${getPrice(x)*x.qty}</small>
+          <strong>${safe(getName(item))}</strong>
+          <br>
+          <small>₹${getPrice(item)*item.qty}</small>
         </div>
+
         <div class="qty">
-          <button onclick="changeQty('${safe(x.id)}',-1)">−</button>
-          <strong>${x.qty}</strong>
-          <button onclick="changeQty('${safe(x.id)}',1)">+</button>
+          <button data-id="${safe(item.id)}" data-change="-1">−</button>
+          <strong>${item.qty}</strong>
+          <button data-id="${safe(item.id)}" data-change="1">+</button>
         </div>
       </div>
-    `).join("") : "Your cart is empty.";
+    `).join("") :
+    "Your cart is empty.";
 }
 
-function goCart() {
-  document.getElementById("cartSection").scrollIntoView({behavior:"smooth"});
-}
+$("cartItems").addEventListener("click",function(e) {
+  const button = e.target.closest("[data-change]");
+  if (!button) return;
 
-document.getElementById("orderType").addEventListener("change",function() {
-  const pickup = this.value === "Shop Pickup";
-  document.getElementById("addressField").classList.toggle("hidden",pickup);
-  document.getElementById("address").required = !pickup;
+  changeQty(button.dataset.id,Number(button.dataset.change));
 });
 
-document.getElementById("checkout").addEventListener("submit",async function(e) {
+$("cartButton").addEventListener("click",function() {
+  $("cartSection").scrollIntoView({behavior:"smooth"});
+});
+
+// ========================================
+// DELIVERY ADDRESS
+// ========================================
+
+$("orderType").addEventListener("change",function() {
+  const pickup = this.value === "Shop Pickup";
+
+  $("addressField").classList.toggle("hidden",pickup);
+  $("address").required = !pickup;
+});
+
+// ========================================
+// PLACE ORDER
+// ========================================
+
+$("checkout").addEventListener("submit",async function(e) {
   e.preventDefault();
 
   if (!cart.length) {
@@ -460,51 +546,77 @@ document.getElementById("checkout").addEventListener("submit",async function(e) 
   }
 
   const button = this.querySelector(".submit");
-  const message = document.getElementById("message");
+  const message = $("message");
+
   button.disabled = true;
   button.innerText = "PLEASE WAIT...";
+  message.innerText = "";
 
-  const total = cart.reduce((s,x)=>s+getPrice(x)*x.qty,0);
+  const total = cart.reduce(
+    (sum,x) => sum+getPrice(x)*x.qty,0
+  );
 
   const order = {
-    customer_name:document.getElementById("customerName").value,
-    phone:document.getElementById("phone").value,
-    order_type:document.getElementById("orderType").value,
-    address:document.getElementById("address").value,
-    payment_method:document.getElementById("payment").value,
-    items:cart.map(x=>({
-      id:x.id,
-      name:x.name || x.item_name || x.title,
-      price:getPrice(x),
-      quantity:x.qty
+    customer_name:$("customerName").value.trim(),
+    phone:$("phone").value.trim(),
+    order_type:$("orderType").value,
+    address:$("orderType").value === "Shop Pickup"
+      ? "Shop Pickup"
+      : $("address").value.trim(),
+    payment_method:$("payment").value,
+
+    items:cart.map(item => ({
+      id:item.id,
+      name:getName(item),
+      price:getPrice(item),
+      quantity:item.qty
     })),
+
     total:total,
     status:"Pending"
   };
 
   try {
-    const {error} = await db.from("orders").insert([order]);
+    const {error} = await db
+      .from("orders")
+      .insert([order]);
+
     if (error) throw error;
 
-    message.innerText = "Order placed successfully! Thank you for choosing BHOJORA.";
+    message.style.color = "green";
+    message.innerText =
+      "Order placed successfully! Thank you for choosing BHOJORA.";
+
     cart = [];
     updateCart();
+
     this.reset();
-    document.getElementById("addressField").classList.remove("hidden");
-    document.getElementById("address").required = true;
+
+    $("addressField").classList.remove("hidden");
+    $("address").required = true;
 
   } catch(error) {
-    console.error(error);
-    message.innerText = "Order failed. Please check your database settings.";
+    console.error("Order error:",error);
+
+    message.style.color = "red";
+    message.innerText =
+      "Order failed. Please check your database permissions and settings.";
+
   } finally {
     button.disabled = false;
     button.innerText = "PLACE ORDER";
   }
 });
 
+// ========================================
+// START WEBSITE
+// ========================================
+
+updateCart();
 loadMenu();
 
 </script>
+
 </body>
-      </html>
+  </html>
   
