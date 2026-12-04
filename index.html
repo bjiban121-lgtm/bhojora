@@ -1,0 +1,510 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#fffaf5">
+<title>BHOJORA | Fresh Food & Delivery</title>
+<meta name="description" content="Order delicious food from BHOJORA, Belakoba, Jalpaiguri.">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --orange:#ed7027;
+  --dark:#24201e;
+  --cream:#fff8f1;
+  --gray:#777;
+  --green:#27834b;
+}
+* {box-sizing:border-box;margin:0;padding:0}
+body {
+  font-family:Arial,sans-serif;
+  color:var(--dark);
+  background:#fff;
+}
+button,input,select,textarea {font:inherit}
+button {cursor:pointer}
+header {
+  position:sticky;top:0;z-index:10;
+  background:#fff;
+  box-shadow:0 2px 12px #0001;
+}
+.nav {
+  max-width:1150px;margin:auto;padding:13px 20px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.brand {display:flex;align-items:center;gap:10px}
+.logo {
+  width:45px;height:45px;border-radius:13px;
+  background:var(--orange);color:white;
+  display:grid;place-items:center;
+  font-size:26px;font-weight:900;
+}
+.brand h1 {font-size:25px;letter-spacing:2px}
+.brand small {font-size:10px;color:var(--gray)}
+.cart-button {
+  background:var(--dark);color:white;border:0;
+  border-radius:8px;padding:12px 16px;font-weight:bold;
+}
+.hero {
+  background:linear-gradient(110deg,#211d1a,#514034);
+  color:white;padding:75px 20px;
+}
+.hero-inner {max-width:1100px;margin:auto}
+.hero h2 {font-size:clamp(37px,6vw,60px);line-height:1.15}
+.hero h2 span {color:#ff9a56}
+.hero p {color:#eee;margin-top:17px;line-height:1.7}
+.btn {
+  display:inline-block;background:var(--orange);
+  color:white;border:0;padding:14px 23px;
+  border-radius:8px;text-decoration:none;
+  font-weight:bold;margin-top:22px;
+}
+.features {
+  max-width:1100px;margin:auto;
+  background:var(--cream);padding:22px;
+  display:grid;grid-template-columns:repeat(3,1fr);
+  text-align:center;gap:10px;
+}
+.feature {font-weight:bold;font-size:14px}
+.feature span {display:block;font-size:25px;margin-bottom:8px}
+.container {max-width:1100px;margin:auto;padding:45px 20px}
+.heading {font-size:28px;margin-bottom:8px}
+.sub {color:var(--gray);font-size:14px;margin-bottom:22px}
+.search {
+  width:100%;padding:15px;border:1px solid #ddd;
+  border-radius:9px;margin-bottom:20px;
+}
+.categories {display:flex;gap:10px;overflow:auto;padding-bottom:20px}
+.cat {
+  border:1px solid #ddd;background:white;
+  padding:10px 18px;border-radius:25px;white-space:nowrap;
+}
+.cat.active {background:var(--orange);color:white;border-color:var(--orange)}
+.grid {
+  display:grid;grid-template-columns:repeat(3,1fr);gap:20px;
+}
+.food-card {
+  border:1px solid #eee;border-radius:13px;
+  overflow:hidden;box-shadow:0 4px 15px #00000008;
+}
+.food-image {
+  width:100%;height:180px;object-fit:cover;
+  background:var(--cream);
+}
+.food-info {padding:15px}
+.food-info h3 {font-size:17px}
+.food-info p {color:var(--gray);font-size:13px;margin:9px 0;min-height:30px}
+.food-bottom {display:flex;justify-content:space-between;align-items:center;gap:8px}
+.price {color:var(--orange);font-weight:bold}
+.add {
+  background:white;border:1px solid var(--orange);
+  color:var(--orange);padding:9px 15px;
+  border-radius:7px;font-weight:bold;
+}
+.add:hover {background:var(--orange);color:white}
+.cart-section {background:var(--cream)}
+.cart-row {
+  display:flex;justify-content:space-between;
+  align-items:center;padding:13px 0;
+  border-bottom:1px solid #ddd;gap:10px;
+}
+.qty button {
+  border:0;background:#eee;border-radius:5px;
+  width:29px;height:29px;
+}
+.total {
+  display:flex;justify-content:space-between;
+  padding:20px 0;font-size:21px;font-weight:bold;
+}
+.form-box {
+  background:white;max-width:620px;margin:20px auto;
+  padding:25px;border-radius:13px;
+}
+.form-box h3 {margin-bottom:20px}
+.field {margin-bottom:15px}
+.field label {display:block;font-size:14px;font-weight:bold;margin-bottom:7px}
+.field input,.field select,.field textarea {
+  width:100%;padding:13px;border:1px solid #ddd;
+  border-radius:7px;background:white;
+}
+.field textarea {min-height:80px}
+.submit {
+  width:100%;padding:15px;background:var(--orange);
+  color:white;border:0;border-radius:8px;font-weight:bold;
+}
+.status {text-align:center;color:var(--gray);padding:15px}
+.address-box {
+  background:#fff8f1;padding:22px;border-radius:12px;
+  line-height:1.8;margin-top:15px;
+}
+footer {
+  background:#24201e;color:white;text-align:center;padding:35px 20px;
+}
+footer p {color:#ccc;font-size:13px;margin-top:10px}
+.hidden {display:none!important}
+@media(max-width:750px) {
+  .grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .food-image {height:135px}
+  .food-info {padding:11px}
+  .food-info h3 {font-size:15px}
+}
+@media(max-width:380px) {
+  .grid {grid-template-columns:1fr}
+  .food-image {height:190px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="nav">
+    <div class="brand">
+      <div class="logo">B</div>
+      <div>
+        <h1>BHOJORA</h1>
+        <small>GOOD FOOD. GOOD MOOD.</small>
+      </div>
+    </div>
+    <button class="cart-button" onclick="goCart()">
+      🛒 Cart (<span id="count">0</span>)
+    </button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <h2>Delicious Food.<br><span>Made With Love.</span></h2>
+    <p>Freshly prepared food, great taste and convenient delivery.</p>
+    <a href="#menu" class="btn">EXPLORE MENU →</a>
+  </div>
+</section>
+
+<div class="features">
+  <div class="feature"><span>🍽️</span>Fresh Food</div>
+  <div class="feature"><span>🛵</span>Home Delivery</div>
+  <div class="feature"><span>💳</span>Easy Payment</div>
+</div>
+
+<section class="container" id="menu">
+  <h2 class="heading">Our Menu</h2>
+  <p class="sub">Discover your favourite dishes.</p>
+
+  <input class="search" id="search"
+    placeholder="🔍 Search food..."
+    oninput="renderMenu()">
+
+  <div class="categories" id="categories">
+    <button class="cat active" onclick="setCategory('All',this)">All</button>
+  </div>
+
+  <div class="grid" id="menuGrid">
+    <p class="status">Connecting to menu...</p>
+  </div>
+</section>
+
+<section class="cart-section" id="cartSection">
+  <div class="container">
+    <h2 class="heading">Your Cart</h2>
+    <p class="sub">Review your selected food.</p>
+
+    <div id="cartItems">Your cart is empty.</div>
+
+    <div class="total">
+      <span>Total Amount</span>
+      <span id="total">₹0</span>
+    </div>
+
+    <div class="form-box">
+      <h3>Customer Details</h3>
+
+      <form id="checkout">
+        <div class="field">
+          <label>Full Name</label>
+          <input id="customerName" required placeholder="Your name">
+        </div>
+
+        <div class="field">
+          <label>Mobile Number</label>
+          <input id="phone" type="tel"
+            pattern="[0-9]{10}" maxlength="10"
+            required placeholder="10 digit mobile number">
+        </div>
+
+        <div class="field">
+          <label>Order Type</label>
+          <select id="orderType">
+            <option value="Home Delivery">Home Delivery</option>
+            <option value="Shop Pickup">Shop Pickup</option>
+          </select>
+        </div>
+
+        <div class="field" id="addressField">
+          <label>Delivery Address</label>
+          <textarea id="address"
+            placeholder="Enter complete delivery address"></textarea>
+        </div>
+
+        <div class="field">
+          <label>Payment Method</label>
+          <select id="payment">
+            <option value="Cash on Delivery">Cash on Delivery</option>
+            <option value="UPI">UPI</option>
+          </select>
+        </div>
+
+        <button class="submit" type="submit">PLACE ORDER</button>
+      </form>
+      <p class="status" id="message"></p>
+    </div>
+  </div>
+</section>
+
+<section class="container" id="contact">
+  <h2 class="heading">Contact & Location</h2>
+  <p class="sub">Visit BHOJORA.</p>
+
+  <div class="address-box">
+    <strong>BHOJORA</strong><br>
+    Belakoba, Prasanna Nagar<br>
+    Jalpaiguri, West Bengal - 735133<br>
+    India
+    <br>
+    <a href="https://www.google.com/maps/search/?api=1&query=Belakoba+Prasanna+Nagar+Jalpaiguri+735133"
+       target="_blank" class="btn">VIEW LOCATION</a>
+  </div>
+</section>
+
+<footer>
+  <h2>BHOJORA</h2>
+  <p>GOOD FOOD. GOOD MOOD.</p>
+  <p>Belakoba, Prasanna Nagar, Jalpaiguri, West Bengal - 735133</p>
+  <p>© 2026 BHOJORA. All Rights Reserved.</p>
+</footer>
+
+<script>
+
+// ==================================
+// SUPABASE SETTINGS
+// ==================================
+
+const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+let db = null;
+
+if (
+  SUPABASE_URL.startsWith("https://") &&
+  SUPABASE_KEY !== "YOUR_SUPABASE_ANON_KEY"
+) {
+  db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+}
+
+let menu = [];
+let cart = [];
+let activeCategory = "All";
+
+function safe(value) {
+  return String(value ?? "").replace(/[&<>"']/g,c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+async function loadMenu() {
+  if (!db) {
+    document.getElementById("menuGrid").innerHTML =
+      '<p class="status">Supabase connection is pending. Please configure your database.</p>';
+    return;
+  }
+
+  const {data,error} = await db.from("menu_items").select("*");
+
+  if (error) {
+    console.error(error);
+    document.getElementById("menuGrid").innerHTML =
+      '<p class="status">Menu loading failed. Check database settings.</p>';
+    return;
+  }
+
+  menu = (data || []).filter(x =>
+    x.is_available !== false && x.available !== false
+  );
+
+  buildCategories();
+  renderMenu();
+}
+
+function buildCategories() {
+  const categories = [...new Set(menu.map(x=>x.category || "Other"))];
+
+  document.getElementById("categories").innerHTML =
+    '<button class="cat active" onclick="setCategory(\'All\',this)">All</button>' +
+    categories.map(c =>
+      `<button class="cat" onclick="setCategory('${safe(c)}',this)">${safe(c)}</button>`
+    ).join("");
+}
+
+function setCategory(category,button) {
+  activeCategory = category;
+  document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));
+  button.classList.add("active");
+  renderMenu();
+}
+
+function renderMenu() {
+  const search = document.getElementById("search").value.toLowerCase();
+
+  const items = menu.filter(x => {
+    const name = x.name || x.item_name || x.title || "";
+    return (activeCategory === "All" || x.category === activeCategory) &&
+      name.toLowerCase().includes(search);
+  });
+
+  document.getElementById("menuGrid").innerHTML = items.length ?
+    items.map(x => {
+      const name = x.name || x.item_name || x.title || "Food";
+      const price = Number(x.price ?? x.selling_price ?? 0);
+      const img = x.image_url || x.image || "";
+
+      return `
+        <div class="food-card">
+          <img class="food-image" src="${safe(img)}"
+               alt="${safe(name)}"
+               onerror="this.style.display='none'">
+          <div class="food-info">
+            <h3>${safe(name)}</h3>
+            <p>${safe(x.description || "")}</p>
+            <div class="food-bottom">
+              <span class="price">₹${price}</span>
+              <button class="add" onclick="addCart('${safe(x.id)}')">ADD +</button>
+            </div>
+          </div>
+        </div>`;
+    }).join("") : '<p class="status">No food items found.</p>';
+}
+
+function addCart(id) {
+  const item = menu.find(x=>String(x.id)===id);
+  if (!item) return;
+
+  const existing = cart.find(x=>String(x.id)===id);
+  if (existing) existing.qty++;
+  else cart.push({...item,qty:1});
+
+  updateCart();
+}
+
+function changeQty(id,amount) {
+  const item = cart.find(x=>String(x.id)===id);
+  if (!item) return;
+
+  item.qty += amount;
+  if (item.qty <= 0) {
+    cart = cart.filter(x=>String(x.id)!==id);
+  }
+  updateCart();
+}
+
+function getPrice(x) {
+  return Number(x.price ?? x.selling_price ?? 0);
+}
+
+function updateCart() {
+  const count = cart.reduce((s,x)=>s+x.qty,0);
+  const total = cart.reduce((s,x)=>s+getPrice(x)*x.qty,0);
+
+  document.getElementById("count").innerText = count;
+  document.getElementById("total").innerText = "₹"+total;
+
+  document.getElementById("cartItems").innerHTML = cart.length ?
+    cart.map(x=>`
+      <div class="cart-row">
+        <div>
+          <strong>${safe(x.name || x.item_name || x.title)}</strong>
+          <br><small>₹${getPrice(x)*x.qty}</small>
+        </div>
+        <div class="qty">
+          <button onclick="changeQty('${safe(x.id)}',-1)">−</button>
+          <strong>${x.qty}</strong>
+          <button onclick="changeQty('${safe(x.id)}',1)">+</button>
+        </div>
+      </div>
+    `).join("") : "Your cart is empty.";
+}
+
+function goCart() {
+  document.getElementById("cartSection").scrollIntoView({behavior:"smooth"});
+}
+
+document.getElementById("orderType").addEventListener("change",function() {
+  const pickup = this.value === "Shop Pickup";
+  document.getElementById("addressField").classList.toggle("hidden",pickup);
+  document.getElementById("address").required = !pickup;
+});
+
+document.getElementById("checkout").addEventListener("submit",async function(e) {
+  e.preventDefault();
+
+  if (!cart.length) {
+    alert("Please add food items first.");
+    return;
+  }
+
+  if (!db) {
+    alert("Supabase connection is not configured.");
+    return;
+  }
+
+  const button = this.querySelector(".submit");
+  const message = document.getElementById("message");
+  button.disabled = true;
+  button.innerText = "PLEASE WAIT...";
+
+  const total = cart.reduce((s,x)=>s+getPrice(x)*x.qty,0);
+
+  const order = {
+    customer_name:document.getElementById("customerName").value,
+    phone:document.getElementById("phone").value,
+    order_type:document.getElementById("orderType").value,
+    address:document.getElementById("address").value,
+    payment_method:document.getElementById("payment").value,
+    items:cart.map(x=>({
+      id:x.id,
+      name:x.name || x.item_name || x.title,
+      price:getPrice(x),
+      quantity:x.qty
+    })),
+    total:total,
+    status:"Pending"
+  };
+
+  try {
+    const {error} = await db.from("orders").insert([order]);
+    if (error) throw error;
+
+    message.innerText = "Order placed successfully! Thank you for choosing BHOJORA.";
+    cart = [];
+    updateCart();
+    this.reset();
+    document.getElementById("addressField").classList.remove("hidden");
+    document.getElementById("address").required = true;
+
+  } catch(error) {
+    console.error(error);
+    message.innerText = "Order failed. Please check your database settings.";
+  } finally {
+    button.disabled = false;
+    button.innerText = "PLACE ORDER";
+  }
+});
+
+loadMenu();
+
+</script>
+</body>
+      </html>
+  
